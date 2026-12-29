@@ -213,9 +213,10 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 **Règle de coupe en cas de retard** : couper Bonus → Polish → Signature. Ne jamais couper le noyau M1–M7. Gel des fonctionnalités le 29/12 midi.
 
 ## [SESSION HANDOFF]
-- **Dernier milestone** : aucun (planning terminé, carte projet rédigée).
-- **Prochain milestone** : M1 — Setup & squelette déployable (scaffold Vite, routes, Navbar/Footer, `vercel.json`, `.gitignore`, déploiement Vercel). **Ne pas démarrer sans instruction explicite.**
-- **Décisions actées** : H1–H8 + presets de période + `useDebounce` utilitaire (voir [DECISIONS & HYPOTHÈSES]).
+- **Dernier milestone** : M1 terminé (Session 2A, 29/12/2026).
+- **Prochain milestone** : M2 + M3 ensemble (Session 2A) — Design system & Dark mode, puis Couche API & grille Explorer. S'arrêter et attendre « كمل » après M2+M3.
+- **Décisions actées** : H1–H8 + presets de période + `useDebounce` utilitaire (voir [DECISIONS & HYPOTHÈSES]). Planning réel ajusté : livraison 30/12 matin ; pas de Bonus M11–M14 ; M9 réduit (responsive + 404 + labels/alt) ; M10 = build + 3 tests utils simples.
+- **État M1 (réel)** : scaffold Vite (React) créé, dépendances installées (react-router-dom, axios, bootstrap). Routes + Layout + Navbar/Footer + pages squelettes en place. `vercel.json` (rewrite SPA) et `.gitignore` (node_modules, dist, .vercel, .env*) à la racine. Favicon + titre FR. `npm run build` : **OK** (vite v6.4.6, built in 5.21s). Non vérifié : rendu visuel navigateur, responsive, console, déploiement Vercel réel.
 - **Pièges API à retenir** : 60 req/min ; `limit`<=100 & max 10000 résultats ; toujours `fields` ; image IIIF depuis `image_id` (843px) + fallback `onError` ; `is_public_domain` ON par défaut ; `description` HTML → texte brut uniquement ; tri API non fiable → tri client ; pas de query couleur ; pas de header `AIC-User-Agent` côté navigateur.
 - **Non vérifié (à faire en M3, navigateur)** : CORS réel navigateur, rendu `<img>` IIIF, comportement réseau réel.
 
