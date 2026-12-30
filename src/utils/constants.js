@@ -30,7 +30,8 @@ export const PAGE_LIMIT = 12;
  * Liste blanche des types d'oeuvres autorises (contenu "arts decoratifs & patrimoine").
  * Choisie apres verification reelle via GET /artwork-types et /artworks/search.
  * On n'expose JAMAIS toute la collection : cette liste est appliquee par defaut et sur la recherche.
- * Total domaine public (verifie) : 20274 oeuvres.
+ * Total domaine public (verifie) : 19551 oeuvres (20 types).
+ * Types exclus volontairement : Religious/Ritual Object, Funerary Object, Mask.
  */
 export const SAFE_ARTWORK_TYPE_IDS = [
   5,   // Textile (5897)
@@ -51,9 +52,6 @@ export const SAFE_ARTWORK_TYPE_IDS = [
   12,  // Costume and Accessories (1761)
   21,  // Miniature room (61)
   44,  // Medals (428)
-  24,  // Religious/Ritual Object (635)
-  27,  // Funerary Object (79)
-  7,   // Mask (9)
   46,  // Equipment (4)
   47,  // Materials (1)
 ];
@@ -78,9 +76,6 @@ export const SAFE_ARTWORK_TYPES = [
   { id: 12, label: 'Costume & accessoires' },
   { id: 21, label: 'Chambre miniature' },
   { id: 44, label: 'Médailles' },
-  { id: 24, label: 'Objet rituel / religieux' },
-  { id: 27, label: 'Objet funéraire' },
-  { id: 7,  label: 'Masque' },
   { id: 46, label: 'Équipement' },
   { id: 47, label: 'Matériaux' },
 ];

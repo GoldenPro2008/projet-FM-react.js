@@ -1,4 +1,4 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 import { API_BASE, ARTWORK_FIELDS, SAFE_ARTWORK_TYPE_IDS } from '../utils/constants.js';
 
 // Instance Axios pour l'API Art Institute of Chicago.
@@ -21,7 +21,7 @@ const api = axios.create({
 const searchCache = new Map();
 const searchPending = new Map();
 
-// Recherche / liste d'œuvres avec filtres et pagination
+// Recherche / liste d'oeuvres avec filtres et pagination
 export async function searchArtworks({
   q = '',
   page = 1,
@@ -31,16 +31,16 @@ export async function searchArtworks({
   dateStart = '',
   dateEnd = '',
 } = {}) {
-  // Endpoint /artworks/search (sans q texte) : applique correctement les filtres bool/terms.
+  // Endpoint /artworks/search : applique correctement les filtres bool/terms.
   // NOTE (verifie 30/12/2026) :
   // - /artworks + bool/terms peut ignorer le filtre ou renvoyer 403 (URL longue) -> non fiable ici.
-  // - /artworks/search + q= renvoie un total trompeur (q ignore dans nos tests) -> q non envoye.
+  // - /artworks/search + q= renvoie un total trompeur (constat projet) -> on envoie q pour la pertinence,
+  //   mais l'UI n'affiche pas le total quand une recherche texte est active.
   // - la forme indexee terms[field][0]=... peut donner 403 (URL longue/WAF) ; la forme
-  //   terms[field][]=... est verifiee OK (200, total 20274) avec la whitelist complete.
-  // La recherche texte libre sera branchee en M4 avec une strategie verifiee.
+  //   terms[field][]=... est verifiee OK avec la whitelist complete.
   const endpoint = '/artworks/search';
 
-  // Construction des paramètres de requête
+  // Construction des parametres de requete
   const params = {
     fields: ARTWORK_FIELDS,
     limit,
@@ -48,7 +48,7 @@ export async function searchArtworks({
   };
 
   // Filtres construits avec la syntaxe bool/must de l'API.
-  // On construit les clés à plat pour être sûr du format envoyé à l'API.
+  // On construit les cles a plat pour etre sur du format envoye a l'API.
   const mustFilters = [];
   if (isPublicDomain) {
     mustFilters.push({ term: { is_public_domain: true } });
@@ -88,8 +88,12 @@ export async function searchArtworks({
     }
   });
 
-  // q garde pour usage futur (M4) — pas envoye pour eviter les totaux trompeurs de /search
-  void q;
+  // Recherche texte (M4) : on envoie q a /artworks/search pour la pertinence.
+  // Le total renvoye avec q peut etre trompeur, donc l'UI le masque quand q est actif.
+  const trimmedQ = q.trim();
+  if (trimmedQ) {
+    params.q = trimmedQ;
+  }
 
   // Cle de cache deterministe (un seul appel reseau pour une meme requete)
   const cacheKey = `${endpoint}?${JSON.stringify(params)}`;
@@ -114,7 +118,7 @@ export async function searchArtworks({
   return pending;
 }
 
-// Récupère le détail d'une œuvre par son id
+// Recupere le detail d'une oeuvre par son id
 export async function getArtwork(id) {
   const response = await api.get(`/artworks/${id}`, {
     params: { fields: ARTWORK_FIELDS },
@@ -122,8 +126,8 @@ export async function getArtwork(id) {
   return response.data;
 }
 
-// Récupère plusieurs œuvres par leurs ids (pour les favoris)
-// L'API ne garantit pas l'ordre : on réaligne côté client
+// Recupere plusieurs oeuvres par leurs ids (pour les favoris)
+// L'API ne garantit pas l'ordre : on realigne cote client
 export async function getArtworksByIds(ids) {
   if (!ids || ids.length === 0) return { data: [] };
   const response = await api.get('/artworks', {
@@ -133,13 +137,13 @@ export async function getArtworksByIds(ids) {
     },
   });
   const data = response.data?.data || [];
-  // Réaligner l'ordre pour correspondre à la liste d'ids demandée
+  // Realigner l'ordre pour correspondre a la liste d'ids demandee
   const byId = new Map(data.map((item) => [item.id, item]));
   const ordered = ids.map((id) => byId.get(Number(id))).filter(Boolean);
   return { ...response.data, data: ordered };
 }
 
-// Récupère la liste des types d'œuvres (pour le filtre)
+// Recupere la liste des types d'oeuvres (pour le filtre)
 export async function getArtworkTypes() {
   const response = await api.get('/artwork-types', {
     params: { limit: 100, fields: 'id,title' },
