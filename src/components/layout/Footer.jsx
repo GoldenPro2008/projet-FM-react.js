@@ -4,10 +4,10 @@ function Footer() {
     <footer className="site-footer">
       <div className="container text-center">
         <p>
-          <strong>Curator</strong> — Crée ta propre exposition
+          <strong>Curator</strong> — Arts décoratifs &amp; patrimoine
         </p>
         <p>
-          Données : Art Institute of Chicago (CC0, description CC-BY)
+          Données : Art Institute of Chicago (CC0, description CC-BY). Sélection filtrée (contenu propre).
         </p>
       </div>
     </footer>

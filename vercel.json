@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/iiif/:path*", "destination": "/api/iiif?path=:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

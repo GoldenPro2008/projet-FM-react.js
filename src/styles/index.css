@@ -1,13 +1,30 @@
-/* Styles de base - Curator (M1 squelette) */
+/* Styles de base - Curator */
 :root {
   --color-bg: #faf7f2;
   --color-surface: #ffffff;
+  --color-surface-alt: #f3ede6;
   --color-text: #1f1f1f;
   --color-muted: #6c6c6c;
   --color-accent: #7a4a2e;
   --color-accent-soft: #f2e9e2;
   --color-border: #e6ded6;
+  --color-danger: #a63a2b;
   --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --radius: 8px;
+}
+
+/* Thème sombre (activé via data-theme sur <html>) */
+[data-theme='dark'] {
+  --color-bg: #171514;
+  --color-surface: #221f1d;
+  --color-surface-alt: #2b2725;
+  --color-text: #f3eee9;
+  --color-muted: #b8b1aa;
+  --color-accent: #d8a47a;
+  --color-accent-soft: #3a2f28;
+  --color-border: #3a3532;
+  --color-danger: #e07a6a;
+  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 * {
@@ -20,6 +37,11 @@ body {
   background-color: var(--color-bg);
   color: var(--color-text);
   line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+a {
+  color: var(--color-accent);
 }
 
 /* Lien de marque dans la navbar */
@@ -28,11 +50,34 @@ body {
   font-weight: 700;
   color: var(--color-accent) !important;
   letter-spacing: 0.5px;
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  letter-spacing: 0.2px;
+  font-family: 'Segoe UI', Arial, sans-serif;
 }
 
 .navbar {
   background-color: var(--color-surface) !important;
   border-bottom: 1px solid var(--color-border);
+}
+
+.navbar .navbar-toggler {
+  border-color: var(--color-border);
+}
+
+.navbar .navbar-toggler-icon {
+  filter: var(--toggler-filter, none);
+}
+
+[data-theme='dark'] .navbar .navbar-toggler-icon {
+  filter: invert(1);
 }
 
 .nav-link {
@@ -46,6 +91,22 @@ body {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.theme-toggle {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 /* Zone principale */
@@ -84,7 +145,7 @@ body {
 .content-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 1.5rem;
   box-shadow: var(--shadow-soft);
 }
@@ -96,5 +157,186 @@ body {
   text-align: center;
   background: var(--color-surface);
   border: 1px dashed var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
+}
+
+/* Grille d'œuvres */
+.artwork-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+
+.artwork-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.artwork-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+}
+
+.artwork-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.artwork-card-image-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface-alt);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.artwork-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.artwork-card-body {
+  padding: 0.9rem 1rem 1rem;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.artwork-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+.artwork-card-artist {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.artwork-card-date {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* Fallback image */
+.image-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  color: var(--color-muted);
+  background: linear-gradient(135deg, var(--color-surface-alt), var(--color-accent-soft));
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: 0.9rem;
+}
+
+.image-fallback-icon {
+  display: block;
+  font-size: 1.8rem;
+  margin-bottom: 0.4rem;
+  opacity: 0.6;
+}
+
+/* Skeleton chargement */
+.skeleton-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, var(--color-surface-alt) 25%, var(--color-border) 37%, var(--color-surface-alt) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.skeleton-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: 4px;
+  margin-bottom: 0.6rem;
+}
+
+.skeleton-line.title {
+  height: 16px;
+  width: 80%;
+}
+
+.skeleton-line.short {
+  width: 55%;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+/* Messages état (erreur / vide) */
+.state-message {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  text-align: center;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.state-message p {
+  margin-bottom: 1rem;
+  color: var(--color-muted);
+}
+
+.state-message.error-message {
+  border-color: #e8c9c5;
+}
+
+.state-message.error-message p {
+  color: var(--color-danger);
+}
+
+.btn-accent {
+  background-color: var(--color-accent);
+  color: #fff;
+  border: 1px solid var(--color-accent);
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  cursor: pointer;
+}
+
+.btn-accent:hover {
+  opacity: 0.9;
+  color: #fff;
+}
+
+.meta-info {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
 }

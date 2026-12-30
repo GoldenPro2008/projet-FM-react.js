@@ -1,11 +1,25 @@
 import axios from 'axios';
-import { API_BASE, ARTWORK_FIELDS } from '../utils/constants.js';
+import { API_BASE, ARTWORK_FIELDS, SAFE_ARTWORK_TYPE_IDS } from '../utils/constants.js';
 
-// Instance Axios pour l'API Art Institute of Chicago
+// Instance Axios pour l'API Art Institute of Chicago.
+// On force l'adaptateur "fetch" avec referrerPolicy "no-referrer" :
+// le pare-feu Cloudflare de l'API renvoie 403 quand le navigateur envoie
+// un header Referer (localhost en dev, *.vercel.app en production).
 const api = axios.create({
   baseURL: API_BASE,
   timeout: 10000,
+  adapter: 'fetch',
+  fetchOptions: {
+    referrerPolicy: 'no-referrer',
+    referrer: '',
+  },
 });
+
+// Cache memoire simple + deduplication des appels en cours :
+// evite de relancer deux fois le meme appel en dev (React StrictMode
+// monte/demonte puis remonte les composants une seconde fois).
+const searchCache = new Map();
+const searchPending = new Map();
 
 // Recherche / liste d'œuvres avec filtres et pagination
 export async function searchArtworks({
@@ -17,9 +31,14 @@ export async function searchArtworks({
   dateStart = '',
   dateEnd = '',
 } = {}) {
-  // On choisit l'endpoint: /artworks/search quand il y a une recherche texte
-  const hasQuery = q && q.trim().length > 0;
-  const endpoint = hasQuery ? '/artworks/search' : '/artworks';
+  // Endpoint /artworks/search (sans q texte) : applique correctement les filtres bool/terms.
+  // NOTE (verifie 30/12/2026) :
+  // - /artworks + bool/terms peut ignorer le filtre ou renvoyer 403 (URL longue) -> non fiable ici.
+  // - /artworks/search + q= renvoie un total trompeur (q ignore dans nos tests) -> q non envoye.
+  // - la forme indexee terms[field][0]=... peut donner 403 (URL longue/WAF) ; la forme
+  //   terms[field][]=... est verifiee OK (200, total 20274) avec la whitelist complete.
+  // La recherche texte libre sera branchee en M4 avec une strategie verifiee.
+  const endpoint = '/artworks/search';
 
   // Construction des paramètres de requête
   const params = {
@@ -28,30 +47,71 @@ export async function searchArtworks({
     page,
   };
 
-  if (hasQuery) {
-    params.q = q.trim();
-  }
-
-  // Filtres construits avec la syntaxe bool/must de l'API
-  const must = [];
+  // Filtres construits avec la syntaxe bool/must de l'API.
+  // On construit les clés à plat pour être sûr du format envoyé à l'API.
+  const mustFilters = [];
   if (isPublicDomain) {
-    must.push({ term: { is_public_domain: true } });
+    mustFilters.push({ term: { is_public_domain: true } });
   }
-  if (artworkTypeId) {
-    must.push({ term: { artwork_type_id: Number(artworkTypeId) } });
+
+  // Securite contenu (H9) : on limite toujours aux types "arts decoratifs & patrimoine".
+  // - si aucun type choisi : on applique toute la liste blanche
+  // - si un type choisi : on ne l'accepte que s'il appartient a la liste blanche
+  const selectedType = Number(artworkTypeId);
+  if (selectedType && SAFE_ARTWORK_TYPE_IDS.includes(selectedType)) {
+    mustFilters.push({ term: { artwork_type_id: selectedType } });
+  } else {
+    mustFilters.push({ terms: { artwork_type_id: SAFE_ARTWORK_TYPE_IDS } });
   }
+
   if (dateStart !== '' && dateEnd !== '') {
-    must.push({ range: { date_start: { gte: Number(dateStart) } } });
-    must.push({ range: { date_end: { lte: Number(dateEnd) } } });
+    mustFilters.push({ range: { date_start: { gte: Number(dateStart) } } });
+    mustFilters.push({ range: { date_end: { lte: Number(dateEnd) } } });
   }
 
-  if (must.length > 0) {
-    // Axios sérialise les tableaux en query[bool][must][0]...
-    params['query[bool][must]'] = must;
+  mustFilters.forEach((filter, index) => {
+    const [filterType, filterValue] = Object.entries(filter)[0]; // "term" / "terms" / "range"
+    const [field, value] = Object.entries(filterValue)[0];
+    if (filterType === 'term') {
+      params[`query[bool][must][${index}][term][${field}]`] = value;
+    } else if (filterType === 'terms') {
+      // terms : plusieurs valeurs autorisees (liste blanche).
+      // Forme [] (sans index numerique) verifiee en GET reel -> 200.
+      value.forEach((item) => {
+        const key = `query[bool][must][${index}][terms][${field}][]`;
+        if (!params[key]) params[key] = [];
+        params[key].push(item);
+      });
+    } else if (filterType === 'range') {
+      const [operator, operatorValue] = Object.entries(value)[0]; // ex: gte / lte
+      params[`query[bool][must][${index}][range][${field}][${operator}]`] = operatorValue;
+    }
+  });
+
+  // q garde pour usage futur (M4) — pas envoye pour eviter les totaux trompeurs de /search
+  void q;
+
+  // Cle de cache deterministe (un seul appel reseau pour une meme requete)
+  const cacheKey = `${endpoint}?${JSON.stringify(params)}`;
+  if (searchCache.has(cacheKey)) {
+    return searchCache.get(cacheKey);
+  }
+  if (searchPending.has(cacheKey)) {
+    return searchPending.get(cacheKey);
   }
 
-  const response = await api.get(endpoint, { params });
-  return response.data;
+  const pending = api
+    .get(endpoint, { params })
+    .then((response) => {
+      searchCache.set(cacheKey, response.data);
+      return response.data;
+    })
+    .finally(() => {
+      searchPending.delete(cacheKey);
+    });
+
+  searchPending.set(cacheKey, pending);
+  return pending;
 }
 
 // Récupère le détail d'une œuvre par son id

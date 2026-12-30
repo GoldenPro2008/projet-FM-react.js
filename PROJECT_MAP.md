@@ -2,8 +2,9 @@
 
 ## [PROJECT_OVERVIEW]
 - **Nom** : Curator — « Crée ta propre exposition ».
-- **But** : explorer la collection de l'Art Institute of Chicago (AIC), constituer des expositions personnelles (titre + texte de présentation) et les présenter en mode visite plein écran.
-- **Public / cadre** : projet de fin de module Front-End (ReactJS), individuel. Évaluation sur : respect des consignes, UI/UX, utilisation de React, gestion des données API, qualité du code, créativité.
+- **Sous-titre / axe contenu** : Arts décoratifs & patrimoine (sélection filtrée, contenu propre).
+- **But** : explorer une sélection « arts décoratifs & patrimoine » de la collection de l'Art Institute of Chicago (AIC), constituer des expositions personnelles (titre + texte de présentation) et les présenter en mode visite plein écran.
+- **Public / cadre** : projet de fin de module Front-End (ReactJS), individuel. Évaluation sur : respect des consignes, UI/UX, utilisation de React, gestion des données API, qualité du code, créativité. Utilisateur musulman : le contenu affiché doit rester propre (pas de nudité / images indécentes).
 - **Livraison** : 30/12/2026.
 - **Langue** : interface en français. Le contenu provenant de l'API reste en anglais.
 - **Périmètre** : front-end uniquement (pas de backend). Données utilisateur persistées en `localStorage`.
@@ -182,6 +183,7 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 - **H6 (Mode Visite)** : plein écran applicatif (section plein viewport) + navigation clavier ; pas l'API Fullscreen navigateur.
 - **H7 (partage expo, bonus)** : lien de partage par URL encodée (hash) — fonctionne sans backend. Décision par défaut (recommandation).
 - **H8 (couleur, bonus)** : filtre couleur côté client sur `color.h` (best-effort). Décision par défaut (recommandation) ; limite API documentée.
+- **H9 (contenu propre, priorité utilisateur)** : axe « Arts décoratifs & patrimoine ». Whitelist stricte de types d'œuvres (vérifiée via API) appliquée par défaut ET sur toute recherche/filtre ; le type choisi par l'utilisateur doit appartenir à la whitelist. Filtre client `isSafeArtwork` (mots-clés sensibles dans `title/subject_titles/classification_titles/style_titles/term_titles`) + blocage d'affichage image/message « Œuvre non disponible » si signalée. **Limite assumée** : l'IA ne voit pas les images ; le filtrage repose sur les métadonnées texte uniquement, donc le risque zéro ne peut pas être garanti.
 - **Période** : presets simples (ex. Avant 1800 / 1800–1900 / 1900–1950 / 1950+) plutôt que saisie libre de dates (recommandation, plus robuste).
 - **useDebounce** : petit hook utilitaire accepté (lisibilité) ; alternative = `setTimeout` dans `useEffect`.
 
@@ -213,14 +215,39 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 **Règle de coupe en cas de retard** : couper Bonus → Polish → Signature. Ne jamais couper le noyau M1–M7. Gel des fonctionnalités le 29/12 midi.
 
 ## [SESSION HANDOFF]
-- **Dernier milestone** : M1 terminé (Session 2A, 29/12/2026).
-- **Prochain milestone** : M2 + M3 ensemble (Session 2A) — Design system & Dark mode, puis Couche API & grille Explorer. S'arrêter et attendre « كمل » après M2+M3.
-- **Décisions actées** : H1–H8 + presets de période + `useDebounce` utilitaire (voir [DECISIONS & HYPOTHÈSES]). Planning réel ajusté : livraison 30/12 matin ; pas de Bonus M11–M14 ; M9 réduit (responsive + 404 + labels/alt) ; M10 = build + 3 tests utils simples.
-- **État M1 (réel)** : scaffold Vite (React) créé, dépendances installées (react-router-dom, axios, bootstrap). Routes + Layout + Navbar/Footer + pages squelettes en place. `vercel.json` (rewrite SPA) et `.gitignore` (node_modules, dist, .vercel, .env*) à la racine. Favicon + titre FR. `npm run build` : **OK** (vite v6.4.6, built in 5.21s). Non vérifié : rendu visuel navigateur, responsive, console, déploiement Vercel réel.
-- **Pièges API à retenir** : 60 req/min ; `limit`<=100 & max 10000 résultats ; toujours `fields` ; image IIIF depuis `image_id` (843px) + fallback `onError` ; `is_public_domain` ON par défaut ; `description` HTML → texte brut uniquement ; tri API non fiable → tri client ; pas de query couleur ; pas de header `AIC-User-Agent` côté navigateur.
-- **Non vérifié (à faire en M3, navigateur)** : CORS réel navigateur, rendu `<img>` IIIF, comportement réseau réel.
+- **Dernier milestone** : M3 terminé + correctif images IIIF + changement contenu H9 « Arts décoratifs & patrimoine / contenu propre » (Session 2A, 29-30/12/2026). M4 **non démarré**.
+- **Prochain milestone** : M4 — Recherche, filtres, tri, pagination (Explorer). S'arrêter et attendre « كمل » après M4.
+- **Décisions actées** : H1–H9 + presets de période + `useDebounce` utilitaire (voir [DECISIONS & HYPOTHÈSES]). Planning réel ajusté : livraison 30/12 matin ; pas de Bonus M11–M14 ; M9 réduit (responsive + 404 + labels/alt) ; M10 = build + 3 tests utils simples.
+- **Vérification API réelle (GET, 30/12/2026)** :
+  - `/artwork-types?limit=100&fields=id,title,aat_id` : 44 types récupérés (IDs numériques).
+  - `/departments?limit=100&fields=id,title` : 15 départements.
+  - Comptages `is_public_domain=true` (vérifiés) : Textile 5897, Ceramics 2902, Glass 1791, Metalwork 1311, Furniture 379, Furnishings 72, Architectural Drawing 222, Architectural fragment 253, Armor 342, Arms 502, Coin 1243, Book 537, Vessel 1773, Basketry 22, Coverings and Hangings 50, Costume and Accessories 1761, Miniature room 61, Medals 428, Religious/Ritual Object 635, Funerary Object 79, Mask 9, Equipment 4, Materials 1. **Total whitelist = 20274** (`query[bool][must][1][terms][artwork_type_id][]=...` vérifié).
+  - Exemples hors whitelist (pour info) : Painting 2030, Print 25351, Photograph 4224, Sculpture 1410, Drawing and Watercolor 8348 — exclus volontairement (risque nudité/personnages).
+  - « Œuvres islamiques » (recherche `q=islamic/calligraphy/ottoman/persian/arabic manuscript/mughal`) : l'endpoint `/artworks/search?q=` renvoie un `pagination.total` trompeur (même valeur que toute la collection, y compris pour un terme absurde) **mais** les premiers résultats sont pertinents (ex. islamic → Bracelet/Book/Ceramics/Tile Iran+Arts of Asia ; calligraphy → Qur'an pages, bowl calligraphique Iran/Egypt/North Africa). Conclusion : contenu islamique/patrimonial présent en quantité exploitable, mais le comptage exact par `q` n'est pas fiable.
+- **Changement H9 implémenté** :
+  - `src/utils/constants.js` : ajout `artwork_type_id`, `subject_titles`, `classification_titles`, `style_titles`, `term_titles` dans `ARTWORK_FIELDS` ; ajout `SAFE_ARTWORK_TYPE_IDS` (23 types) + `SAFE_ARTWORK_TYPES` (libellés FR).
+  - `src/api/aic.js` : applique la whitelist par défaut (`terms artwork_type_id`) ; n'accepte un `artwork_type_id` que s'il est dans la whitelist ; utilise `/artworks` (les totaux `q` de `/search` sont non fiables — constaté). `q` conservé en paramètre mais non envoyé (à brancher proprement en M4).
+  - `src/utils/safety.js` : `isSafeArtwork()` + `filterSafeArtworks()` (mots-clés sensibles : nude/naked/bather/venus/odalisque/eros/torso/aphrodite/erotic/harem/etc.). Filtrage sur métadonnées texte uniquement.
+  - `src/pages/HomePage.jsx` : sous-titre « Arts décoratifs & patrimoine », filtre `filterSafeArtworks`, message sélection filtrée.
+  - `src/components/artwork/ArtworkCard.jsx` : n'affiche pas l'image et montre « Œuvre non disponible » si `!isSafeArtwork`.
+  - `index.html`, `Navbar.jsx`, `Footer.jsx`, `index.css` : branding sous-titre « Arts décoratifs & patrimoine ».
+  - Tests `isSafeArtwork` : **non ajoutés** (Vitest non installé dans le projet) — à faire en M10 avec les 3 tests utils.
+- **Diagnostic réseau réel API (29/12)** : 403 Cloudflare avec Referer localhost/127.0.0.1/`*.vercel.app` sur API ; correctif fetch `referrerPolicy: 'no-referrer'` dans `src/api/aic.js`.
+- **Diagnostic images IIIF (30/12)** : cause 403 Cloudflare (Referer localhost/vercel ou sans Referer = challenge). Correctif proxy `/iiif` (Vite proxy + `api/iiif.js` Vercel + `vercel.json` rewrite + `getProxiedIiifUrl`). Vérifié dev : 12/12 images chargées (843px), 0 fallback, 0 erreur console onglet neuf.
+- **État M2 (réel)** : thème clair/sombre persisté (`curator_theme`) + variables CSS. Non vérifié : contraste perçu, persistance refresh navigateur.
+- **Diagnostic erreur Explorer après H9 (30/12, réel)** :
+  - URL exacte envoyée par Axios (avec 23 `terms[artwork_type_id][0..22]`, endpoint `/artworks`) → `Invoke-RestMethod` **403** (WAF/edge sur URL indexée longue), pas un 400/422. `isSafeArtwork` n'était pas en cause (il tolère déjà `null`/`undefined` via `pushValue`).
+  - Tests simplifiés réels : `/artworks` + `terms[artwork_type_id][]` **ignore le filtre** (total 133674) ; `/artworks/search` + `terms[artwork_type_id][]` **200 / total 20274** (filtre respecté) ; `/artworks/search` + `terms[artwork_type_id][0..22]` **403**.
+  - Correctif : `src/api/aic.js` utilise `/artworks/search` (sans `q`) avec `query[bool][must][1][terms][artwork_type_id][]=...` (forme `[]`, vérifiée 200/20274). Ajout cache mémoire + déduplication des requêtes en cours (`searchPending`) pour éviter le doublon StrictMode.
+  - `src/pages/HomePage.jsx` : `console.error('[Explorer] ...', err)` + distinction réseau / erreur serveur (`status HTTP`) / erreur de traitement des données.
+  - Vérifié navigateur intégré (dev) : **12 cartes, 12/12 images chargées, 0 fallback, 1 seule requête API (200), 0 erreur console**, compteur « 20 274 œuvres ».
+- **État M3 (réel)** : Explorer charge sélection whitelist domaine public (total 20274). `npm run build` après H9 : **OK** (vite v6.4.6, `✓ 128 modules transformed`, `✓ built in 4.74s`).
+- **Pièges API à retenir** : 60 req/min ; `limit`<=100 & max 10000 résultats ; toujours `fields` ; image IIIF depuis `image_id` (843px) + fallback `onError` ; `is_public_domain` ON ; `description` HTML → texte brut ; tri API non fiable ; `/artworks/search?q=` donne un `total` non fiable dans nos tests (ne pas s'y fier) ; `/artworks` + `terms[]` ignore le filtre (utiliser `/artworks/search`) ; ne PAS utiliser `terms[field][0..N]` (403 WAF sur URL longue) ; pas de header `AIC-User-Agent` ; Cloudflare bloque Referer localhost/127.0.0.1/`*.vercel.app` → API no-referrer, images via proxy `/iiif`.
+- **Limite contenu (à communiquer honnêtement)** : le filtre H9 réduit fortement le risque (whitelist types + mots-clés métadonnées) mais **ne peut pas garantir 0% de contenu inadapté** car l'agent ne voit pas les images et les métadonnées peuvent être incomplètes.
+- **Non vérifié** : rendu visuel complet navigateur (après H9) au-delà du build, proxy images en production Vercel réel, persistance dark mode au refresh, responsive.
 
 ## [ORPHANS & PENDING]
-- Valider en M3 le rendu image IIIF dans le navigateur (test CLI bloqué par Cloudflare, non représentatif).
+- M4 : brancher recherche texte avec stratégie fiable (ne pas utiliser `/artworks/search?q=` sans valider le total) + filtres UI (type limité à whitelist) + tri client + pagination.
+- Ajouter 3 tests `isSafeArtwork` (Vitest) en M10 (Vitest absent pour l'instant).
+- Tester sur Vercel déployé que le rewrite `/iiif/:path*` → `/api/iiif` sert bien les images.
 - Confirmer les versions exactes des dépendances au moment du scaffold M1.
-- H7/H8/H-période : appliqués par défaut (recommandations) ; l'utilisateur pourra les ajuster avant le milestone concerné.
