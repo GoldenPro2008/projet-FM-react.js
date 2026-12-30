@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EXHIBITIONS_STORAGE_KEY } from '../utils/exhibitions.js';
+import { EXHIBITIONS_STORAGE_KEY, STORAGE_QUOTA_MESSAGE, saveExhibitions } from '../utils/exhibitions.js';
 import { useLocalStorage } from '../hooks/useLocalStorage.js';
 import { buildIiifUrl, getProxiedIiifUrl } from '../utils/image.js';
 import { isSafeArtwork } from '../utils/safety.js';
@@ -8,12 +9,19 @@ import ImageWithFallback from '../components/common/ImageWithFallback.jsx';
 // Page liste des expositions (M7 simplifié) : liste + création + suppression.
 function ExhibitionsPage() {
   const [exhibitions, setExhibitions] = useLocalStorage(EXHIBITIONS_STORAGE_KEY, []);
+  const [storageError, setStorageError] = useState('');
   const list = Array.isArray(exhibitions) ? exhibitions : [];
 
   // Suppression d'une exposition (confirmation simple côté navigateur)
   function handleDelete(expo) {
     if (!window.confirm(`Supprimer l'exposition « ${expo.title} » ?`)) return;
-    setExhibitions((current) => current.filter((item) => item.id !== expo.id));
+    const updated = list.filter((item) => item.id !== expo.id);
+    if (!saveExhibitions(updated)) {
+      setStorageError(STORAGE_QUOTA_MESSAGE);
+      return;
+    }
+    setStorageError('');
+    setExhibitions(updated);
   }
 
   return (
@@ -30,6 +38,8 @@ function ExhibitionsPage() {
         </Link>
       </div>
 
+      {storageError && <p className="form-error" role="alert">{storageError}</p>}
+
       {list.length === 0 ? (
         <div className="state-message mt-3">
           <p>Vous n&apos;avez pas encore d&apos;exposition. Créez-en une pour commencer.</p>
@@ -44,6 +54,18 @@ function ExhibitionsPage() {
             return (
               <div className="col-12 col-md-6" key={expo.id}>
                 <article className="exhibition-card">
+                  {expo.coverImage && (
+                    <img
+                      key={expo.coverImage}
+                      src={expo.coverImage}
+                      alt={`Couverture de ${expo.title}`}
+                      className="exhibition-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  )}
                   <div className="d-flex justify-content-between align-items-start gap-2">
                     <Link to={`/exhibitions/${expo.id}`} className="exhibition-card-title">
                       {expo.title}

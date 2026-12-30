@@ -33,7 +33,7 @@ Routes (hypothèse H1, validée par défaut) :
 - `/artworks/:id` — **Détail d'une œuvre** : image IIIF, cartel, description (texte brut), favori, ajout à une exposition.
 - `/favorites` — **Favoris** : œuvres sauvegardées (localStorage), hydratées via l'API.
 - `/exhibitions` — **Mes expositions** : liste, création, suppression.
-- `/exhibitions/new` — **Créer une exposition** : formulaire (titre + texte de présentation) avec validation.
+- `/exhibitions/new` — **Créer une exposition** : formulaire (titre + texte de présentation + image de couverture optionnelle : lien `http(s)://` ou fichier JPEG/PNG/WebP ≤ 3 Mo compressé) avec validation.
 - `/exhibitions/:id` — **Détail/édition d'une exposition** : modifier infos, ajouter/retirer des œuvres, réordonner.
 - `/exhibitions/:id/visit` — **Mode Visite** (signature) : plein écran, navigation clavier, cartel par œuvre.
 - `*` — **404** : message clair + lien vers l'accueil.
@@ -97,7 +97,7 @@ PFM-react/
 
 - **Données serveur** : API AIC (lecture seule, GET).
 - **Données utilisateur** : `localStorage` (thème, favoris, expositions).
-- **Modèle exposition (local)** : `{ id, title, intro, artworkIds: [], artworksSnapshot: [], createdAt }` (IDs + mini-snapshot titre/image pour affichage basique hors-ligne).
+- **Modèle exposition (local)** : `{ id, title, intro, coverImage, artworkIds: [], artworksSnapshot: [], createdAt }` (`coverImage` : URL `http(s)://` ou data URL JPEG, `null` si absente ; `coverImage` optionnel, les anciennes expositions sans ce champ restent compatibles).
 
 ## [FEATURES]
 ### Noyau (obligatoire, M1–M7)
@@ -215,13 +215,13 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 **Règle de coupe en cas de retard** : couper Bonus → Polish → Signature. Ne jamais couper le noyau M1–M7. Gel des fonctionnalités le 29/12 midi.
 
 ## [SESSION HANDOFF]
-- **Dernier milestone** : M9 réduit + README.md terminés (30/12/2026), après M5 + M6 + M7 simplifié. **STOP** : attendre « كمل » pour toute suite.
+- **Dernier milestone** : modification chirurgicale « image de couverture optionnelle d'exposition » terminée (30/12/2026), après M9 réduit + README.md. **STOP** : attendre « كمل » pour toute suite.
 - **Prochain milestone** : aucun sans ordre explicite (M8 Visite, Bonus M11–M14, M10 tests restent exclus en mode urgence ; non fait : tests Vitest, vérif navigateur/responsive réel).
 - **Mode urgence / périmètre** : livraison 30/12 matin ; pas de Bonus, pas de Visite, pas de Polish supplémentaire ; M7 simplifié = création (formulaire validé) + liste + suppression + ajout/retrait d'œuvre depuis la fiche détail, **sans réordonnancement ni édition**. Interface en français avec accents conservés (é è à ç ô).
 - **M5 (réel, code)** : `src/pages/ArtworkDetailPage.jsx` — route `/artworks/:id`, `getArtwork(id)`, image IIIF 843 via proxy `/iiif` + `ImageWithFallback` + `alt` (`thumbnail.alt_text` / titre), cartel complet (artiste, date, type, matériaux, dimensions, origine, badge domaine public), `stripHtml(description)` en texte brut (jamais `dangerouslySetInnerHTML`), bouton favori, sélecteur d'ajout à une exposition ; sécurité `isAllowedArtwork` (whitelist + `isSafeArtwork`) avant tout affichage, sinon « Œuvre non disponible » ; loading/error/retry.
 - **M6 (réel, code)** : `src/context/FavoritesContext.jsx` (Provider monté dans `src/main.jsx`, `useLocalStorage('curator_favorites', [])`, `isFavorite`, `toggleFavorite`) ; `src/components/artwork/ArtworkCard.jsx` bouton étoile + `isAllowedArtwork` ; `src/pages/FavoritesPage.jsx` hydratation via `getArtworksByIds` + `filterSafeArtworks`, loading/error/empty, retrait par étoile.
 - **M7 simplifié (réel, code)** :
-  - `src/utils/exhibitions.js` : clé `curator_exhibitions`, modèle `{ id, title, intro, artworkIds, artworksSnapshot, createdAt }`, `makeArtworkSnapshot`, `createExhibition`, `addArtworkToExhibition` (sans doublon), `removeArtworkFromExhibition`, `validateExhibitionForm` (titre 3–80 car., présentation 10–500 car.).
+  - `src/utils/exhibitions.js` : clé `curator_exhibitions`, modèle `{ id, title, intro, coverImage, artworkIds, artworksSnapshot, createdAt }` (`coverImage` ajouté ensuite, rétrocompatible), `makeArtworkSnapshot`, `createExhibition`, `addArtworkToExhibition` (sans doublon), `removeArtworkFromExhibition`, `validateExhibitionForm` (titre 3–80 car., présentation 10–500 car.).
   - `src/pages/ExhibitionsPage.jsx` : liste + miniatures snapshot + suppression (confirm).
   - `src/pages/ExhibitionFormPage.jsx` : formulaire contrôlé création + validation + `useNavigate` ; `/exhibitions/:id/edit` redirige vers le détail (pas d'édition).
   - `src/pages/ExhibitionDetailPage.jsx` : titre/intro, œuvres (fiche + retrait), suppression expo ; pas de réordonnancement, pas de bouton visite.
@@ -243,6 +243,14 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
   - Images : `alt` déjà présents via `ImageWithFallback` (`thumbnail.alt_text` / titre) et `aria-label` sur les fallbacks ; tous les champs de formulaire ont un `label` associé.
 - **README.md (réel)** : en français, accents conservés — description Curator, API AIC (depuis public-apis), fonctionnalités réelles, tableau concepts du cours → fichiers, `npm install` / `npm run dev` / `npm run build`, lien Vercel placeholder, limites connues (tri sur la page courante, aucune modification d'exposition, filtre de contenu par métadonnées, total masqué en recherche texte, persistance locale).
 - **Build réel M9 + README** : `npm run build` OK — vite v6.4.6, 131 modules, 3.69s (`dist/assets/index--3makaeo.css`, `dist/assets/index-Dupud8AX.js`).
+- **Couverture d'exposition optionnelle (modification chirurgicale, 30/12/2026 — réel, code)** :
+  - **Périmètre respecté** : uniquement `src/utils/exhibitions.js`, `src/pages/ExhibitionFormPage.jsx`, `src/pages/ExhibitionsPage.jsx`, `src/pages/ExhibitionDetailPage.jsx`, `src/styles/index.css` (classes couverture) et ce fichier `PROJECT_MAP.md`. Non touchés : Explorer (`HomePage`), Favoris (`FavoritesPage`, `FavoritesContext`), `ArtworkDetailPage`, `useLocalStorage.js`, whitelist (`safety.js`), proxy (`image.js`, `api`, `vercel.json`), `package.json` (aucune nouvelle dépendance). Aucun `dangerouslySetInnerHTML`, aucun `Set-Content` PowerShell, accents FR conservés, aucun hook hors liste autorisée (`useState` / `useEffect` uniquement).
+  - **Modèle & utilitaires (`src/utils/exhibitions.js`)** : `createExhibition(title, intro, coverImage = '')` ajoute `coverImage` (URL `http(s)` ou data URL JPEG, `null` sinon) ; les anciennes expositions sans `coverImage` fonctionnent (rendu conditionnel `{expo.coverImage && ...}` et spread `...exhibition` préservés). Constantes `MAX_COVER_FILE_SIZE` (3 × 1024 × 1024 octets), `ALLOWED_COVER_TYPES` (`image/jpeg`, `image/png`, `image/webp`), `STORAGE_QUOTA_MESSAGE`. `saveExhibitions(exhibitions)` enveloppe `localStorage.setItem` dans `try/catch` et renvoie `true`/`false`. `validateExhibitionForm({ title, intro, coverUrl = '', coverFile = null })` valide : un seul choix (lien OU fichier), lien commençant strictement par `https://` ou `http://` + `new URL` valide (rejette `javascript:`, `data:`, `ftp:`, etc.), fichier JPEG/PNG/WebP ≤ 3 Mo **avant** compression ; messages d'erreur en français (`errors.coverUrl`, `errors.coverFile`).
+  - **Compression sans backend (`ExhibitionFormPage`)** : `compressCoverImage(file)` utilise `FileReader.readAsDataURL` → `Image` → `<canvas>` (largeur max 800 px, hauteur proportionnelle, fond blanc pour transparence, `toDataURL('image/jpeg', 0.7)`). Résultat stocké dans `coverDataUrl` puis passé à `coverImage` à la création. Choisir un lien efface le fichier (réinitialisation de l'input file via `key={fileInputKey}`, sans `useRef`) et inversement ; bouton « Retirer l'image de couverture » pour revenir à sans couverture. Bouton submit désactivé pendant la compression. Aperçu avant enregistrement (`alt`, `referrerPolicy="no-referrer"`, `onError` → `style.display = 'none'`, `key={previewSrc}`).
+  - **Affichage** : couverture affichée dans la carte de `ExhibitionsPage` (`.exhibition-cover`) et dans `ExhibitionDetailPage` (`.exhibition-detail-cover`) avec `alt`, `referrerPolicy="no-referrer"` et `onError` qui masque l'image.
+  - **Quota localStorage** : `saveExhibitions` est appelé avant `setExhibitions` et avant `navigate` à la création (corrige au passage la perte d'écriture due au batching `setExhibitions` + `navigate` qui démontait le formulaire avant son `useEffect` de persistance) ainsi qu'à la suppression / au retrait d'œuvre dans les pages expositions ; en cas d'échec (quota plein), message FR clair affiché (`role="alert"`, `STORAGE_QUOTA_MESSAGE`), pas de navigation et pas de crash. `useLocalStorage` (partagé favoris/thème) n'a pas été modifié.
+  - **Vérifs réelles** : `npm run build` OK — vite v6.4.6, 131 modules transformés, built in 4.35s (`dist/assets/index-2sCzmvNe.css` 241.18 kB gzip 33.14 kB, `dist/assets/index-CDbZ3u8P.js` 444.23 kB gzip 142.37 kB). `npx eslint` sur les 4 fichiers JS/JSX modifiés OK (0 erreur, 0 avertissement).
+  - **Non vérifié** : rendu visuel navigateur, compression réelle d'un fichier choisi, dépassement réel du quota `localStorage` en navigateur, chargement réel d'URL externes (aucun test navigateur ni Vitest exécuté).
 
 ## [ORPHANS & PENDING]
 - M4–M7 + M9 réduit + README terminés (build OK). Non fait volontairement en mode urgence : M8 Visite, Bonus M11–M14, M10 tests.

@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { EXHIBITIONS_STORAGE_KEY, removeArtworkFromExhibition } from '../utils/exhibitions.js';
+import {
+  EXHIBITIONS_STORAGE_KEY,
+  STORAGE_QUOTA_MESSAGE,
+  removeArtworkFromExhibition,
+  saveExhibitions,
+} from '../utils/exhibitions.js';
 import { useLocalStorage } from '../hooks/useLocalStorage.js';
 import { buildIiifUrl, getProxiedIiifUrl } from '../utils/image.js';
 import { displayValue } from '../utils/format.js';
@@ -12,22 +18,33 @@ function ExhibitionDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [exhibitions, setExhibitions] = useLocalStorage(EXHIBITIONS_STORAGE_KEY, []);
+  const [storageError, setStorageError] = useState('');
 
   const list = Array.isArray(exhibitions) ? exhibitions : [];
   const exhibition = list.find((item) => item.id === id);
 
   function handleDeleteExhibition() {
     if (!window.confirm(`Supprimer l'exposition « ${exhibition.title} » ?`)) return;
-    setExhibitions((current) => current.filter((item) => item.id !== id));
+    const updated = list.filter((item) => item.id !== id);
+    if (!saveExhibitions(updated)) {
+      setStorageError(STORAGE_QUOTA_MESSAGE);
+      return;
+    }
+    setStorageError('');
+    setExhibitions(updated);
     navigate('/exhibitions');
   }
 
   function handleRemoveArtwork(artworkId) {
-    setExhibitions((current) =>
-      current.map((item) =>
-        item.id === id ? removeArtworkFromExhibition(item, artworkId) : item
-      )
+    const updated = list.map((item) =>
+      item.id === id ? removeArtworkFromExhibition(item, artworkId) : item
     );
+    if (!saveExhibitions(updated)) {
+      setStorageError(STORAGE_QUOTA_MESSAGE);
+      return;
+    }
+    setStorageError('');
+    setExhibitions(updated);
   }
 
   if (!exhibition) {
@@ -59,6 +76,21 @@ function ExhibitionDetailPage() {
           Supprimer l&apos;exposition
         </button>
       </div>
+
+      {exhibition.coverImage && (
+        <img
+          key={exhibition.coverImage}
+          src={exhibition.coverImage}
+          alt={`Couverture de ${exhibition.title}`}
+          className="exhibition-detail-cover"
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            event.currentTarget.style.display = 'none';
+          }}
+        />
+      )}
+
+      {storageError && <p className="form-error" role="alert">{storageError}</p>}
 
       {snapshots.length === 0 ? (
         <div className="state-message">
