@@ -528,3 +528,130 @@ a {
   font-size: 0.88rem;
   margin-top: 0.25rem;
 }
+
+/* Sécurité responsive : évite le débordement des textes longs dans les cartes */
+.artwork-card,
+.exhibition-card {
+  min-width: 0;
+}
+
+.artwork-card-body,
+.exhibition-card-intro {
+  overflow-wrap: anywhere;
+}
+
+.exhibition-select-wrap {
+  min-width: 0;
+}
+
+/* Page 404 (M9) */
+.not-found {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+
+.not-found-code {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: clamp(3.5rem, 14vw, 6rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-accent);
+  margin-bottom: 0.5rem;
+}
+
+/* Responsive téléphone (M9) : Explorer, détail œuvre et expositions */
+@media (max-width: 575.98px) {
+  .main-content {
+    padding: 1.25rem 0;
+  }
+
+  .page-title {
+    font-size: 1.55rem;
+  }
+
+  .page-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .content-card {
+    padding: 1rem;
+  }
+
+  /* Filtres Explorer : chaque champ prend toute la largeur sans déborder */
+  .filters-bar .row > [class*='col-'] {
+    min-width: 0;
+  }
+
+  .filters-bar .form-control,
+  .filters-bar .form-select {
+    width: 100%;
+    max-width: 100%;
+    font-size: 1rem; /* évite le zoom automatique sur iOS */
+  }
+
+  .filters-bar .btn {
+    width: 100%;
+  }
+
+  .artwork-grid,
+  .exhibition-artwork-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .artwork-card-body {
+    padding: 0.65rem 0.7rem 0.75rem;
+  }
+
+  .artwork-card-title {
+    font-size: 0.9rem;
+  }
+
+  .artwork-card-artist,
+  .artwork-card-date {
+    font-size: 0.8rem;
+  }
+
+  .pagination-bar {
+    gap: 0.5rem;
+  }
+
+  .pagination-bar .btn {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.9rem;
+  }
+
+  .pagination-info {
+    min-width: 0;
+    font-size: 0.9rem;
+  }
+
+  /* Détail d'une œuvre */
+  .detail-image-wrap {
+    max-height: 70vh;
+  }
+
+  .detail-image {
+    max-height: 70vh;
+    object-fit: contain;
+  }
+
+  .exhibition-select-wrap,
+  .exhibition-select {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .add-to-exhibition .btn-accent {
+    width: 100%;
+  }
+
+  /* Expositions */
+  .exhibition-card .btn {
+    flex-shrink: 0;
+  }
+
+  .state-message {
+    padding: 1.25rem;
+  }
+}

@@ -215,8 +215,8 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 **Règle de coupe en cas de retard** : couper Bonus → Polish → Signature. Ne jamais couper le noyau M1–M7. Gel des fonctionnalités le 29/12 midi.
 
 ## [SESSION HANDOFF]
-- **Dernier milestone** : M5 + M6 + M7 simplifié terminés enchaînés (30/12/2026). **STOP** : attendre « كمل » pour toute suite.
-- **Prochain milestone** : aucun sans ordre explicite. Si temps restant : M9 réduit (responsive/404/labels) ou vérif navigateur ; M8 (Mode Visite) et Bonus exclus en mode urgence ; M10 = build + 3 tests utils simples (non fait).
+- **Dernier milestone** : M9 réduit + README.md terminés (30/12/2026), après M5 + M6 + M7 simplifié. **STOP** : attendre « كمل » pour toute suite.
+- **Prochain milestone** : aucun sans ordre explicite (M8 Visite, Bonus M11–M14, M10 tests restent exclus en mode urgence ; non fait : tests Vitest, vérif navigateur/responsive réel).
 - **Mode urgence / périmètre** : livraison 30/12 matin ; pas de Bonus, pas de Visite, pas de Polish supplémentaire ; M7 simplifié = création (formulaire validé) + liste + suppression + ajout/retrait d'œuvre depuis la fiche détail, **sans réordonnancement ni édition**. Interface en français avec accents conservés (é è à ç ô).
 - **M5 (réel, code)** : `src/pages/ArtworkDetailPage.jsx` — route `/artworks/:id`, `getArtwork(id)`, image IIIF 843 via proxy `/iiif` + `ImageWithFallback` + `alt` (`thumbnail.alt_text` / titre), cartel complet (artiste, date, type, matériaux, dimensions, origine, badge domaine public), `stripHtml(description)` en texte brut (jamais `dangerouslySetInnerHTML`), bouton favori, sélecteur d'ajout à une exposition ; sécurité `isAllowedArtwork` (whitelist + `isSafeArtwork`) avant tout affichage, sinon « Œuvre non disponible » ; loading/error/retry.
 - **M6 (réel, code)** : `src/context/FavoritesContext.jsx` (Provider monté dans `src/main.jsx`, `useLocalStorage('curator_favorites', [])`, `isFavorite`, `toggleFavorite`) ; `src/components/artwork/ArtworkCard.jsx` bouton étoile + `isAllowedArtwork` ; `src/pages/FavoritesPage.jsx` hydratation via `getArtworksByIds` + `filterSafeArtworks`, loading/error/empty, retrait par étoile.
@@ -235,9 +235,17 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 - **Pièges API à ne pas casser** : 60 req/min (debounce 500 ms) ; `limit`<=100 ; toujours `fields` ; IIIF proxy `/iiif` (`getProxiedIiifUrl`) + fallback `onError` ; `is_public_domain` ON ; whitelist 20 types + `isSafeArtwork` ; `description` HTML → texte brut ; `/artworks/search?q=` total non fiable → ne pas afficher le total en recherche texte ; `/artworks` + `terms[]` ignore le filtre ; jamais `terms[field][0..N]` (403 WAF) ; pas de header `AIC-User-Agent`.
 - **Limite contenu (honnêteté)** : H9 réduit fortement le risque (whitelist + métadonnées texte) mais ne garantit pas 0 % (l'agent ne voit pas les images).
 - **Non vérifié** : rendu visuel navigateur/responsive/console, persistance refresh navigateur, proxy images en production Vercel, comportement réel de `q` côté résultats. Aucune suite de tests exécutée (aucune configurée).
+- **M9 réduit (réel, code)** :
+  - `src/pages/NotFoundPage.jsx` : page 404 claire (`404` + « Page introuvable » + bouton « Retour à l'accueil », `aria-labelledby`).
+  - `src/styles/index.css` : styles 404 + `@media (max-width: 575.98px)` pour Explorer (champs pleine largeur, `min-width: 0`, police 1rem anti-zoom iOS, grille 2 colonnes, pagination souple), détail (image ≤ 70vh, select pleine largeur, `overflow-wrap: anywhere`) et expositions (grille 2 colonnes, boutons non compressés) ; `min-width: 0` / `overflow-wrap: anywhere` globaux sur les cartes.
+  - `src/pages/ArtworkDetailPage.jsx` : `<label htmlFor="exhibition-select">` visible à la place du seul `aria-label`.
+  - `src/pages/ExhibitionFormPage.jsx` : `aria-invalid` + `aria-describedby` reliés aux messages d'erreur.
+  - Images : `alt` déjà présents via `ImageWithFallback` (`thumbnail.alt_text` / titre) et `aria-label` sur les fallbacks ; tous les champs de formulaire ont un `label` associé.
+- **README.md (réel)** : en français, accents conservés — description Curator, API AIC (depuis public-apis), fonctionnalités réelles, tableau concepts du cours → fichiers, `npm install` / `npm run dev` / `npm run build`, lien Vercel placeholder, limites connues (tri sur la page courante, aucune modification d'exposition, filtre de contenu par métadonnées, total masqué en recherche texte, persistance locale).
+- **Build réel M9 + README** : `npm run build` OK — vite v6.4.6, 131 modules, 3.69s (`dist/assets/index--3makaeo.css`, `dist/assets/index-Dupud8AX.js`).
 
 ## [ORPHANS & PENDING]
-- M4–M7 terminés (build OK). Non fait volontairement en mode urgence : M8 Visite, Bonus M11–M14, Polish M9, tests M10.
+- M4–M7 + M9 réduit + README terminés (build OK). Non fait volontairement en mode urgence : M8 Visite, Bonus M11–M14, M10 tests.
 - M4 : brancher recherche texte avec stratégie fiable (ne pas utiliser `/artworks/search?q=` sans valider le total) + filtres UI (type limité à whitelist) + tri client + pagination.
 - Ajouter 3 tests `isSafeArtwork` (Vitest) en M10 (Vitest absent pour l'instant).
 - Tester sur Vercel déployé que le rewrite `/iiif/:path*` → `/api/iiif` sert bien les images.

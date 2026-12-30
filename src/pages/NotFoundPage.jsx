@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
 
-// Page 404 : route inconnue
+// Page 404 : route inconnue, message clair et retour vers l'accueil
 function NotFoundPage() {
   return (
-    <section className="text-center py-4">
-      <h1 className="page-title">Page introuvable</h1>
+    <section className="not-found text-center py-4" aria-labelledby="not-found-title">
+      <p className="not-found-code" aria-hidden="true">404</p>
+      <h1 id="not-found-title" className="page-title">Page introuvable</h1>
       <p className="page-subtitle">
-        Désolé, la page que vous cherchez n'existe pas ou a été déplacée.
+        Désolé, la page que vous cherchez n&apos;existe pas ou a été déplacée.
       </p>
-      <Link className="btn btn-dark" to="/">
-        Retour à l'accueil
+      <Link className="btn-accent" to="/">
+        Retour à l&apos;accueil
       </Link>
     </section>
   );

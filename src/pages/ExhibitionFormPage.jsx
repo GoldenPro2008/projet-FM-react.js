@@ -51,8 +51,10 @@ function ExhibitionFormPage() {
             onChange={(event) => setTitle(event.target.value)}
             maxLength={100}
             placeholder="Ex. Trésors textiles d'Orient"
+            aria-invalid={Boolean(errors.title)}
+            aria-describedby={errors.title ? 'expo-title-error' : undefined}
           />
-          {errors.title && <p className="form-error">{errors.title}</p>}
+          {errors.title && <p id="expo-title-error" className="form-error">{errors.title}</p>}
         </div>
 
         <div className="mb-3">
@@ -65,8 +67,10 @@ function ExhibitionFormPage() {
             onChange={(event) => setIntro(event.target.value)}
             maxLength={550}
             placeholder="Présentez le thème et les œuvres de votre exposition..."
+            aria-invalid={Boolean(errors.intro)}
+            aria-describedby={errors.intro ? 'expo-intro-error' : undefined}
           />
-          {errors.intro && <p className="form-error">{errors.intro}</p>}
+          {errors.intro && <p id="expo-intro-error" className="form-error">{errors.intro}</p>}
         </div>
 
         <button type="submit" className="btn-accent">Créer l&apos;exposition</button>

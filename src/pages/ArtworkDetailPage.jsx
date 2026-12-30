@@ -165,23 +165,28 @@ function ArtworkDetailPage() {
                   <Link to="/exhibitions/new">Créer une exposition</Link>
                 </p>
               ) : (
-                <div className="d-flex flex-wrap gap-2 align-items-center">
-                  <select
-                    aria-label="Choisir une exposition"
-                    className="form-select exhibition-select"
-                    value={selectedExhibitionId}
-                    onChange={(event) => {
-                      setSelectedExhibitionId(event.target.value);
-                      setExhibitionMessage('');
-                    }}
-                  >
-                    <option value="">Choisir une exposition...</option>
-                    {exhibitionList.map((expo) => (
-                      <option key={expo.id} value={expo.id}>
-                        {expo.title}
-                      </option>
-                    ))}
-                  </select>
+                <div className="d-flex flex-wrap gap-2 align-items-end">
+                  <div className="exhibition-select-wrap flex-grow-1">
+                    <label htmlFor="exhibition-select" className="form-label filter-label">
+                      Choisir une exposition
+                    </label>
+                    <select
+                      id="exhibition-select"
+                      className="form-select exhibition-select"
+                      value={selectedExhibitionId}
+                      onChange={(event) => {
+                        setSelectedExhibitionId(event.target.value);
+                        setExhibitionMessage('');
+                      }}
+                    >
+                      <option value="">Choisir une exposition...</option>
+                      {exhibitionList.map((expo) => (
+                        <option key={expo.id} value={expo.id}>
+                          {expo.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <button
                     type="button"
                     className="btn-accent"
