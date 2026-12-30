@@ -7,12 +7,15 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import './styles/index.css';
 import App from './App.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { FavoritesProvider } from './context/FavoritesContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <App />
+        <FavoritesProvider>
+          <App />
+        </FavoritesProvider>
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,

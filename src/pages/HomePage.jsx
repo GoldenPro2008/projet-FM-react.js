@@ -9,7 +9,7 @@ import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 
 // Page Explorer (M4) : recherche (debounce), filtre type (whitelist), tri client, pagination.
-// Securite contenu (H9) : la whitelist type + isSafeArtwork sont appliques sur tous les resultats.
+// Sécurité contenu (H9) : la whitelist type + isSafeArtwork sont appliqués sur tous les résultats.
 function HomePage() {
   const [artworks, setArtworks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,17 +24,17 @@ function HomePage() {
   const [sortBy, setSortBy] = useState('relevance'); // relevance | title | date-desc | date-asc
   const [page, setPage] = useState(1);
 
-  // Debounce de la recherche (regle : 60 req/min, ne pas appeler l'API a chaque frappe)
+  // Debounce de la recherche (règle : 60 req/min, ne pas appeler l'API à chaque frappe)
   const debouncedSearch = useDebounce(searchInput, 500);
   const trimmedSearch = debouncedSearch.trim();
   const isTextSearch = trimmedSearch.length > 0;
 
-  // Quand un filtre change, on revient a la page 1
+  // Quand un filtre change, on revient à la page 1
   useEffect(() => {
     setPage(1);
   }, [trimmedSearch, selectedType]);
 
-  // Chargement des oeuvres a chaque changement de filtre/recherche/page
+  // Chargement des œuvres à chaque changement de filtre/recherche/page
   useEffect(() => {
     let isCancelled = false;
 
@@ -43,7 +43,7 @@ function HomePage() {
       setError('');
 
       try {
-        // Appel API : domaine public + whitelist "arts decoratifs & patrimoine" (dans l'API)
+        // Appel API : domaine public + whitelist « arts décoratifs & patrimoine » (dans l'API)
         const response = await searchArtworks({
           q: trimmedSearch,
           page,
@@ -54,7 +54,7 @@ function HomePage() {
 
         if (isCancelled) return;
 
-        // Filtre de securite cote client (metadonnees texte) : exclut les contenus sensibles
+        // Filtre de sécurité côté client (métadonnées texte) : exclut les contenus sensibles
         const safeArtworks = filterSafeArtworks(response?.data || []);
         setArtworks(safeArtworks);
 
@@ -64,9 +64,9 @@ function HomePage() {
       } catch (err) {
         if (isCancelled) return;
         // Log technique pour diagnostic (console uniquement)
-        console.error('[Explorer] Erreur lors du chargement des oeuvres:', err);
+        console.error('[Explorer] Erreur lors du chargement des œuvres :', err);
 
-        // Distinction reseau / traitement pour aider au diagnostic
+        // Distinction réseau / traitement pour aider au diagnostic
         const isNetworkError =
           !err?.response &&
           (err?.name === 'AxiosError' ||
@@ -75,15 +75,15 @@ function HomePage() {
             err?.code === 'ERR_NETWORK');
 
         if (isNetworkError) {
-          setError("Impossible de charger les oeuvres. Verifiez votre connexion puis reessayez.");
+          setError('Impossible de charger les œuvres. Vérifiez votre connexion puis réessayez.');
         } else if (err?.response) {
           const status = err.response.status;
           setError(
-            `Impossible de charger les oeuvres (erreur serveur ${status}). Reessayez dans un instant.`
+            `Impossible de charger les œuvres (erreur serveur ${status}). Réessayez dans un instant.`
           );
         } else {
           setError(
-            "Les oeuvres ont ete recues, mais un probleme est survenu lors de leur affichage. Reessayez."
+            'Les œuvres ont été reçues, mais un problème est survenu lors de leur affichage. Réessayez.'
           );
         }
       } finally {
@@ -95,7 +95,7 @@ function HomePage() {
 
     loadArtworks();
 
-    // Nettoyage si le composant est demonte ou si une nouvelle requete demarre
+    // Nettoyage si le composant est démonté ou si une nouvelle requête démarre
     return () => {
       isCancelled = true;
     };
@@ -112,7 +112,7 @@ function HomePage() {
     setPage(1);
   }
 
-  // Tri cote client sur la page courante (l'API n'est pas fiable pour ce besoin)
+  // Tri côté client sur la page courante (l'API n'est pas fiable pour ce besoin)
   const displayedArtworks = [...artworks].sort((a, b) => {
     if (sortBy === 'title') {
       return (a.title || '').localeCompare(b.title || '', 'fr');
@@ -123,7 +123,7 @@ function HomePage() {
     if (sortBy === 'date-asc') {
       return (Number(a.date_start) || 0) - (Number(b.date_start) || 0);
     }
-    return 0; // relevance : garder l'ordre de l'API
+    return 0; // pertinence : garder l'ordre de l'API
   });
 
   const hasActiveFilters = isTextSearch || selectedType !== '';
@@ -132,8 +132,8 @@ function HomePage() {
     <section>
       <h1 className="page-title">Explorer la collection</h1>
       <p className="page-subtitle">
-        Arts decoratifs &amp; patrimoine - decouvrez une selection d&apos;objets, textiles,
-        ceramiques et pieces historiques de l&apos;Art Institute of Chicago.
+        Arts décoratifs &amp; patrimoine — découvrez une sélection d&apos;objets, textiles,
+        céramiques et pièces historiques de l&apos;Art Institute of Chicago.
       </p>
 
       {/* Barre de recherche et filtres (M4) */}
@@ -155,7 +155,7 @@ function HomePage() {
 
           <div className="col-12 col-sm-6 col-md-3">
             <label htmlFor="type-select" className="form-label filter-label">
-              Type d&apos;oeuvre
+              Type d&apos;œuvre
             </label>
             <select
               id="type-select"
@@ -163,7 +163,7 @@ function HomePage() {
               value={selectedType}
               onChange={(event) => setSelectedType(event.target.value)}
             >
-              <option value="">Tous les types (selection)</option>
+              <option value="">Tous les types (sélection)</option>
               {SAFE_ARTWORK_TYPES.map((type) => (
                 <option key={type.id} value={type.id}>
                   {type.label}
@@ -184,7 +184,7 @@ function HomePage() {
             >
               <option value="relevance">Pertinence</option>
               <option value="title">Titre (A-Z)</option>
-              <option value="date-desc">Date (recent)</option>
+              <option value="date-desc">Date (récent)</option>
               <option value="date-asc">Date (ancien)</option>
             </select>
           </div>
@@ -192,44 +192,44 @@ function HomePage() {
           <div className="col-12 col-md-2">
             {hasActiveFilters && (
               <button type="button" className="btn btn-outline-secondary w-100" onClick={handleResetFilters}>
-                Reinitialiser
+                Réinitialiser
               </button>
             )}
           </div>
         </div>
 
         <p className="filter-note mt-3 mb-0">
-          Recherche avec delai (debounce). Types limites a une selection &quot;arts decoratifs &amp; patrimoine&quot;.
+          Recherche avec délai (debounce). Types limités à une sélection « arts décoratifs &amp; patrimoine ».
         </p>
       </div>
 
-      {/* Etat de chargement */}
+      {/* État de chargement */}
       {isLoading && <LoaderSkeleton count={PAGE_LIMIT} />}
 
-      {/* Etat d'erreur */}
+      {/* État d'erreur */}
       {!isLoading && error && (
         <ErrorMessage message={error} onRetry={handleRetry} />
       )}
 
-      {/* Etat vide */}
+      {/* État vide */}
       {!isLoading && !error && displayedArtworks.length === 0 && (
         <EmptyState
           message={
             hasActiveFilters
-              ? "Aucune oeuvre ne correspond a votre recherche. Essayez d'autres mots ou reinitialisez les filtres."
-              : "Aucune oeuvre a afficher pour le moment."
+              ? "Aucune œuvre ne correspond à votre recherche. Essayez d'autres mots ou réinitialisez les filtres."
+              : 'Aucune œuvre à afficher pour le moment.'
           }
         />
       )}
 
-      {/* Grille d'oeuvres */}
+      {/* Grille d'œuvres */}
       {!isLoading && !error && displayedArtworks.length > 0 && (
         <>
           <p className="meta-info">
-            {/* Le total n'est pas affiche lors d'une recherche texte (total API non fiable avec q) */}
+            {/* Le total n'est pas affiché lors d'une recherche texte (total API non fiable avec q) */}
             {isTextSearch
-              ? `Resultats pour "${trimmedSearch}" (page ${page} sur ${totalPages}) - tri sur la page courante.`
-              : `${total.toLocaleString('fr-FR')} oeuvres dans la selection (domaine public, contenu filtre).`}
+              ? `Résultats pour « ${trimmedSearch} » — page ${page} (tri sur la page courante).`
+              : `${total.toLocaleString('fr-FR')} œuvres dans la sélection (domaine public, contenu filtré).`}
           </p>
           <ArtworkGrid artworks={displayedArtworks} />
 
@@ -241,10 +241,10 @@ function HomePage() {
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={page <= 1 || isLoading}
             >
-              Precedent
+              Précédent
             </button>
             <span className="pagination-info">
-              Page {page} / {totalPages}
+              {isTextSearch ? `Page ${page}` : `Page ${page} / ${totalPages}`}
             </span>
             <button
               type="button"

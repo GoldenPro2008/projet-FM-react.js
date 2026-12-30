@@ -2,24 +2,38 @@ import { Link } from 'react-router-dom';
 import ImageWithFallback from '../common/ImageWithFallback.jsx';
 import { buildIiifUrl, getProxiedIiifUrl } from '../../utils/image.js';
 import { displayValue } from '../../utils/format.js';
-import { isSafeArtwork } from '../../utils/safety.js';
+import { isAllowedArtwork } from '../../utils/safety.js';
+import { useFavorites } from '../../context/FavoritesContext.jsx';
 
-// Carte d'une œuvre (utilisée dans la grille Explorer)
+// Carte d'une œuvre (grille Explorer et page Favoris)
 function ArtworkCard({ artwork }) {
-  const safe = isSafeArtwork(artwork);
+  const { isFavorite, toggleFavorite } = useFavorites();
+
+  // Sécurité (H9) : whitelist des types + isSafeArtwork avant tout affichage
+  const safe = isAllowedArtwork(artwork);
   const imageUrl = safe ? buildIiifUrl(artwork.image_id, 843) : '';
   const imageSrc = imageUrl ? getProxiedIiifUrl(imageUrl) : '';
   const altText = artwork?.thumbnail?.alt_text || artwork?.title || "Œuvre d'art";
+  const favorite = isFavorite(artwork.id);
 
   return (
     <article className="artwork-card">
+      <button
+        type="button"
+        className={`favorite-toggle ${favorite ? 'is-active' : ''}`}
+        onClick={() => toggleFavorite(artwork.id)}
+        aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+        title={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+      >
+        {favorite ? '★' : '☆'}
+      </button>
+
       <Link to={`/artworks/${artwork.id}`} className="artwork-card-link">
         <div className="artwork-card-image-wrap">
-          {/* Securite (H9) : on n'affiche pas l'image si l'oeuvre est signalee sensible */}
           {!safe ? (
             <div className="image-fallback" aria-label="Œuvre non disponible">
               <div>
-                <span className="image-fallback-icon" aria-hidden="true">⊘</span>
+                <span className="image-fallback-icon" aria-hidden="true">⌛</span>
                 <span>Œuvre non disponible</span>
               </div>
             </div>

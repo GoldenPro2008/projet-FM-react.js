@@ -1,8 +1,10 @@
+import { SAFE_ARTWORK_TYPE_IDS } from './constants.js';
+
 /**
- * Filtre de securite contenu (H9 - "contenu propre").
- * L'API AIC contient des oeuvres pouvant inclure de la nudite.
- * On ne peut PAS voir les images : on se base uniquement sur les metadonnees texte.
- * Ce filtre reduit le risque mais ne peut pas le garantir a 100%.
+ * Filtre de sécurité contenu (H9 - « contenu propre »).
+ * L'API AIC contient des œuvres pouvant inclure de la nudité.
+ * On ne peut PAS voir les images : on se base uniquement sur les métadonnées texte.
+ * Ce filtre réduit le risque mais ne peut pas le garantir à 100 %.
  */
 
 const UNSAFE_PATTERNS = [
@@ -39,7 +41,7 @@ const UNSAFE_PATTERNS = [
   /\bfertility figure\b/i,
 ];
 
-// Rassemble les champs texte d'une oeuvre pour la verification
+// Rassemble les champs texte d'une œuvre pour la vérification
 function collectArtworkText(artwork) {
   if (!artwork || typeof artwork !== 'object') return '';
 
@@ -63,18 +65,27 @@ function collectArtworkText(artwork) {
 }
 
 /**
- * Retourne true si l'oeuvre peut etre affichee (contenu juge sur).
- * Retourne false si un terme sensible est detecte dans les metadonnees.
+ * Retourne true si l'œuvre peut être affichée (contenu jugé sûr).
+ * Retourne false si un terme sensible est détecté dans les métadonnées.
  */
 export function isSafeArtwork(artwork) {
   if (!artwork) return false;
   const text = collectArtworkText(artwork);
-  if (!text) return true; // pas de metadonnees textuelles = pas de signal de risque
+  if (!text) return true; // pas de métadonnées textuelles = pas de signal de risque
   return !UNSAFE_PATTERNS.some((pattern) => pattern.test(text));
 }
 
-// Filtre une liste d'oeuvres en ne gardant que les oeuvres sures
+// Vérifie aussi que le type de l'œuvre appartient à la whitelist (H9)
+export function isAllowedArtwork(artwork) {
+  if (!isSafeArtwork(artwork)) return false;
+  const typeId = Number(artwork?.artwork_type_id);
+  // Si le type est absent (ex. données partielles), on refuse par prudence
+  if (!typeId) return false;
+  return SAFE_ARTWORK_TYPE_IDS.includes(typeId);
+}
+
+// Filtre une liste d'œuvres en ne gardant que les œuvres sûres
 export function filterSafeArtworks(artworks) {
   if (!Array.isArray(artworks)) return [];
-  return artworks.filter(isSafeArtwork);
+  return artworks.filter(isAllowedArtwork);
 }

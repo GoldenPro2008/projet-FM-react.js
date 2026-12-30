@@ -215,20 +215,29 @@ Source : Art Institute of Chicago — `https://api.artic.edu/api/v1` (sans clé)
 **Règle de coupe en cas de retard** : couper Bonus → Polish → Signature. Ne jamais couper le noyau M1–M7. Gel des fonctionnalités le 29/12 midi.
 
 ## [SESSION HANDOFF]
-- **Dernier milestone** : M4 termine (30/12/2026) - recherche debounce + filtre type whitelist + tri client + pagination. M5/M6/M7 non demarres.
-- **Prochain milestone** : M5 (detail oeuvre) puis M6 (favoris) a enchainer sans pause, puis STOP apres M7. Attendre "???" apres ce handoff (fin M4).
-- **Decisions actees** : H1-H9. Mode urgence livraison 30/12 matin : pas de Bonus, pas de Visite, pas de Polish supplementaire. M7 simplifie (create/liste/suppression + ajout depuis detail, sans reorder). M9 reduit plus tard si temps ; M10 = build + 3 tests utils simples (pas fait).
-- **M4 implemente (reel, code)** :
-  - `src/api/aic.js` : envoie `q` (trim) a `/artworks/search` pour la pertinence, tout en conservant les filtres bool/terms (whitelist SAFE_ARTWORK_TYPE_IDS + `is_public_domain=true` par defaut + type choisi uniquement s'il est dans la whitelist). Forme `terms[field][]=...` conservee. Cache memoire + deduplication `searchPending` conserves.
-  - `src/pages/HomePage.jsx` : champ recherche controle + debounce 500ms (`useDebounce`) ; filtre type limite a `SAFE_ARTWORK_TYPES` ; tri client sur la page courante (pertinence/titre/date desc/date asc) ; pagination (Precedent/Suivant, page/totalPages) ; reset des filtres ; `isSafeArtwork`/filtre securite toujours applique sur les resultats ; etats loading/error/empty conserves.
-  - Regle projet respectee : **le total n'est PAS affiche quand une recherche texte est active** (constat "total trompeur" avec `q`). En mode sans recherche texte, le total de selection est affiche.
-  - `src/styles/index.css` : styles filtres + pagination ajoutes.
-- **Build reel (fin M4)** : `npm run build` OK (30/12/2026) - vite v6.4.6, **129 modules transformes**, build en 8.21s. Sortie: `dist/index.html`, `dist/assets/index-DD9OlkYg.css`, `dist/assets/index-8q8oF1c-.js`.
-- **Rappels/API & securite (a ne pas casser)** : 60 req/min, debounce obligatoire ; `limit`<=100 ; toujours `fields` ; IIIF via `image_id` (proxy /iiif, fallback onError) ; `is_public_domain` ON par defaut ; `description` HTML -> texte brut jamais rendu en HTML ; `/artworks/search?q=` total non fiable => ne pas afficher le total en recherche texte ; `/artworks` + `terms[]` ignore le filtre ; ne pas utiliser `terms[field][0..N]` (403 WAF) ; pas de header `AIC-User-Agent`.
-- **Limite contenu (honnetete)** : H9 (whitelist 20 types + isSafeArtwork sur metadonnees texte) reduit fortement le risque mais ne garantit pas 0% (l'agent ne voit pas les images / metadonnees incompletes).
-- **Non verifie** : rendu visuel navigateur/responsive/console, comportement reel de la recherche `q` cote resultats dans le navigateur, proxy images en production Vercel, persistance dark mode au refresh. Aucune suite de tests executee (aucune configuree hors build).
+- **Dernier milestone** : M5 + M6 + M7 simplifié terminés enchaînés (30/12/2026). **STOP** : attendre « كمل » pour toute suite.
+- **Prochain milestone** : aucun sans ordre explicite. Si temps restant : M9 réduit (responsive/404/labels) ou vérif navigateur ; M8 (Mode Visite) et Bonus exclus en mode urgence ; M10 = build + 3 tests utils simples (non fait).
+- **Mode urgence / périmètre** : livraison 30/12 matin ; pas de Bonus, pas de Visite, pas de Polish supplémentaire ; M7 simplifié = création (formulaire validé) + liste + suppression + ajout/retrait d'œuvre depuis la fiche détail, **sans réordonnancement ni édition**. Interface en français avec accents conservés (é è à ç ô).
+- **M5 (réel, code)** : `src/pages/ArtworkDetailPage.jsx` — route `/artworks/:id`, `getArtwork(id)`, image IIIF 843 via proxy `/iiif` + `ImageWithFallback` + `alt` (`thumbnail.alt_text` / titre), cartel complet (artiste, date, type, matériaux, dimensions, origine, badge domaine public), `stripHtml(description)` en texte brut (jamais `dangerouslySetInnerHTML`), bouton favori, sélecteur d'ajout à une exposition ; sécurité `isAllowedArtwork` (whitelist + `isSafeArtwork`) avant tout affichage, sinon « Œuvre non disponible » ; loading/error/retry.
+- **M6 (réel, code)** : `src/context/FavoritesContext.jsx` (Provider monté dans `src/main.jsx`, `useLocalStorage('curator_favorites', [])`, `isFavorite`, `toggleFavorite`) ; `src/components/artwork/ArtworkCard.jsx` bouton étoile + `isAllowedArtwork` ; `src/pages/FavoritesPage.jsx` hydratation via `getArtworksByIds` + `filterSafeArtworks`, loading/error/empty, retrait par étoile.
+- **M7 simplifié (réel, code)** :
+  - `src/utils/exhibitions.js` : clé `curator_exhibitions`, modèle `{ id, title, intro, artworkIds, artworksSnapshot, createdAt }`, `makeArtworkSnapshot`, `createExhibition`, `addArtworkToExhibition` (sans doublon), `removeArtworkFromExhibition`, `validateExhibitionForm` (titre 3–80 car., présentation 10–500 car.).
+  - `src/pages/ExhibitionsPage.jsx` : liste + miniatures snapshot + suppression (confirm).
+  - `src/pages/ExhibitionFormPage.jsx` : formulaire contrôlé création + validation + `useNavigate` ; `/exhibitions/:id/edit` redirige vers le détail (pas d'édition).
+  - `src/pages/ExhibitionDetailPage.jsx` : titre/intro, œuvres (fiche + retrait), suppression expo ; pas de réordonnancement, pas de bouton visite.
+  - `src/styles/index.css` : styles détail, favoris, expositions, messages de validation.
+- **Correction H9 / accents** : `src/utils/safety.js` ajoute `isAllowedArtwork()` (whitelist `SAFE_ARTWORK_TYPE_IDS` + `isSafeArtwork`) et `filterSafeArtworks` l'utilise ; appliqué partout (Explorer, détail, favoris, snapshots). `src/pages/HomePage.jsx` réécrit avec accents FR d'origine + total/pagination masqués en recherche texte (total API non fiable avec `q`).
+- **Builds réels (chaque milestone)** :
+  - M4 : `npm run build` OK — vite v6.4.6, 129 modules, 8.21s.
+  - M5 : `npm run build` OK — 131 modules, 7.26s.
+  - M6 : `npm run build` OK — 131 modules, 7.20s.
+  - M7 : `npm run build` OK — 131 modules, 7.20s (`dist/assets/index-Bc9Vm1mU.css`, `dist/assets/index-l5XtuSIh.js`).
+- **Pièges API à ne pas casser** : 60 req/min (debounce 500 ms) ; `limit`<=100 ; toujours `fields` ; IIIF proxy `/iiif` (`getProxiedIiifUrl`) + fallback `onError` ; `is_public_domain` ON ; whitelist 20 types + `isSafeArtwork` ; `description` HTML → texte brut ; `/artworks/search?q=` total non fiable → ne pas afficher le total en recherche texte ; `/artworks` + `terms[]` ignore le filtre ; jamais `terms[field][0..N]` (403 WAF) ; pas de header `AIC-User-Agent`.
+- **Limite contenu (honnêteté)** : H9 réduit fortement le risque (whitelist + métadonnées texte) mais ne garantit pas 0 % (l'agent ne voit pas les images).
+- **Non vérifié** : rendu visuel navigateur/responsive/console, persistance refresh navigateur, proxy images en production Vercel, comportement réel de `q` côté résultats. Aucune suite de tests exécutée (aucune configurée).
 
 ## [ORPHANS & PENDING]
+- M4–M7 terminés (build OK). Non fait volontairement en mode urgence : M8 Visite, Bonus M11–M14, Polish M9, tests M10.
 - M4 : brancher recherche texte avec stratégie fiable (ne pas utiliser `/artworks/search?q=` sans valider le total) + filtres UI (type limité à whitelist) + tri client + pagination.
 - Ajouter 3 tests `isSafeArtwork` (Vitest) en M10 (Vitest absent pour l'instant).
 - Tester sur Vercel déployé que le rewrite `/iiif/:path*` → `/api/iiif` sert bien les images.

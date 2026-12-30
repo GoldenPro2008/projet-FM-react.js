@@ -1,27 +1,112 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { EXHIBITIONS_STORAGE_KEY, removeArtworkFromExhibition } from '../utils/exhibitions.js';
+import { useLocalStorage } from '../hooks/useLocalStorage.js';
+import { buildIiifUrl, getProxiedIiifUrl } from '../utils/image.js';
+import { displayValue } from '../utils/format.js';
+import { isSafeArtwork } from '../utils/safety.js';
+import ImageWithFallback from '../components/common/ImageWithFallback.jsx';
 
-// Page détail d'une exposition (squelette M1)
+// Détail d'une exposition (M7 simplifié) : œuvres ajoutées, retrait, suppression.
+// Pas de réordonnancement ni de mode Visite dans cette version simplifiée.
 function ExhibitionDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const [exhibitions, setExhibitions] = useLocalStorage(EXHIBITIONS_STORAGE_KEY, []);
+
+  const list = Array.isArray(exhibitions) ? exhibitions : [];
+  const exhibition = list.find((item) => item.id === id);
+
+  function handleDeleteExhibition() {
+    if (!window.confirm(`Supprimer l'exposition « ${exhibition.title} » ?`)) return;
+    setExhibitions((current) => current.filter((item) => item.id !== id));
+    navigate('/exhibitions');
+  }
+
+  function handleRemoveArtwork(artworkId) {
+    setExhibitions((current) =>
+      current.map((item) =>
+        item.id === id ? removeArtworkFromExhibition(item, artworkId) : item
+      )
+    );
+  }
+
+  if (!exhibition) {
+    return (
+      <section>
+        <p><Link to="/exhibitions">&larr; Retour aux expositions</Link></p>
+        <div className="state-message">
+          <p>Cette exposition n&apos;existe pas ou a été supprimée.</p>
+          <Link className="btn-accent" to="/exhibitions">Voir mes expositions</Link>
+        </div>
+      </section>
+    );
+  }
+
+  const snapshots = Array.isArray(exhibition.artworksSnapshot) ? exhibition.artworksSnapshot : [];
 
   return (
     <section>
       <p>
         <Link to="/exhibitions">&larr; Retour aux expositions</Link>
       </p>
-      <h1 className="page-title">Détail de l'exposition</h1>
-      <p className="page-subtitle">Identifiant : {id}</p>
-      <div className="d-flex gap-2 mb-3 flex-wrap">
-        <Link className="btn btn-outline-secondary btn-sm" to={`/exhibitions/${id}/edit`}>
-          Modifier
-        </Link>
-        <Link className="btn btn-dark btn-sm" to={`/exhibitions/${id}/visit`}>
-          Lancer la visite
-        </Link>
+
+      <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div>
+          <h1 className="page-title">{exhibition.title}</h1>
+          <p className="page-subtitle">{exhibition.intro}</p>
+        </div>
+        <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleDeleteExhibition}>
+          Supprimer l&apos;exposition
+        </button>
       </div>
-      <div className="placeholder-note">
-        Le contenu de l'exposition (œuvres, réordonnancement) sera ajouté au jalon M7.
-      </div>
+
+      {snapshots.length === 0 ? (
+        <div className="state-message">
+          <p>Cette exposition ne contient encore aucune œuvre.</p>
+          <Link className="btn-accent" to="/">Explorer la collection</Link>
+        </div>
+      ) : (
+        <>
+          <p className="meta-info">
+            {snapshots.length} œuvre{snapshots.length > 1 ? 's' : ''} dans cette exposition.
+          </p>
+          <div className="exhibition-artwork-list">
+            {snapshots.map((item) => {
+              const safe = isSafeArtwork(item);
+              const src = safe ? getProxiedIiifUrl(buildIiifUrl(item.image_id, 843)) : '';
+              return (
+                <article className="artwork-card" key={item.id}>
+                  <div className="artwork-card-image-wrap">
+                    {safe ? (
+                      <ImageWithFallback src={src} alt={item.title || 'Œuvre'} className="artwork-card-image" />
+                    ) : (
+                      <div className="image-fallback" aria-label="Œuvre non disponible">
+                        <div><span>Œuvre non disponible</span></div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="artwork-card-body">
+                    <h3 className="artwork-card-title">{displayValue(item.title)}</h3>
+                    <p className="artwork-card-artist">{displayValue(item.artist_display)}</p>
+                    <div className="d-flex gap-2 mt-2 flex-wrap">
+                      <Link className="btn btn-outline-secondary btn-sm" to={`/artworks/${item.id}`}>
+                        Voir la fiche
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={() => handleRemoveArtwork(item.id)}
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }
